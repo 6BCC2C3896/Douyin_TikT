@@ -1,0 +1,23 @@
+# Local Traefik Proxy Compose override for DTK
+# Used in 'local-proxy' environment to integrate with deploy/local-traefik fixture.
+
+services:
+  api:
+    networks:
+      - dtk-proxy-local
+
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "dtk-proxy-local"
+
+      # Plain HTTP router on entrypoint 'web' (:80)
+      traefik.http.routers.dtk-local.rule: "Host(`${DTK_LOCAL_DOMAIN:-dtk.localhost}`)"
+      traefik.http.routers.dtk-local.entrypoints: "web"
+      traefik.http.routers.dtk-local.service: "dtk"
+
+      traefik.http.services.dtk.loadbalancer.server.port: "8000"
+
+networks:
+  dtk-proxy-local:
+    external: true
+    name: dtk-proxy-local

@@ -1,0 +1,42 @@
+# Local Traefik Integration Test Fixture
+# Runs Traefik v3.5 to test reverse proxy routing, streaming, and headers
+# on a dedicated local Docker network without external DNS or Cloudflare.
+
+services:
+  docker-socket-bridge:
+    image: python:3.12-alpine
+    container_name: dtk-docker-socket-bridge
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./socket_bridge.py:/app/socket_bridge.py:ro
+    command: ["python", "-u", "/app/socket_bridge.py"]
+    networks:
+      - dtk-proxy-local
+
+  traefik-local:
+    image: traefik:v3.5
+    container_name: traefik-local
+    restart: unless-stopped
+    depends_on:
+      - docker-socket-bridge
+    command:
+      - "--api.insecure=true"
+      - "--api.dashboard=true"
+      - "--providers.docker=true"
+      - "--providers.docker.endpoint=tcp://docker-socket-bridge:2375"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=dtk-proxy-local"
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.websecure.address=:443"
+    ports:
+      - "127.0.0.1:${DTK_LOCAL_TRAEFIK_PORT:-8088}:80"       # Traefik HTTP entrypoint mapped to localhost:8088
+      - "127.0.0.1:${DTK_LOCAL_TRAEFIK_HTTPS_PORT:-8443}:443" # Traefik HTTPS entrypoint mapped to localhost:8443
+      - "127.0.0.1:${DTK_LOCAL_TRAEFIK_DASHBOARD_PORT:-8089}:8080" # Traefik Dashboard mapped to localhost:8089
+    networks:
+      - dtk-proxy-local
+
+networks:
+  dtk-proxy-local:
+    external: true
+    name: dtk-proxy-local

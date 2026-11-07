@@ -1,0 +1,31 @@
+# compose.host.example.yml
+# Basis: Upstream DTK documented small-host sizing override.
+#
+# Copy this file to compose.host.yml (or set DTK_HOST_OVERRIDE=compose.host.yml)
+# on constrained hosts (<8GB RAM or <4 CPU cores) to prevent heavy Chromium/minting
+# jobs from starving Postgres and the API.
+#
+# Do NOT enable this file automatically in standard environments.
+
+services:
+  postgres:
+    mem_limit: 1g
+    memswap_limit: 2g
+  redis:
+    mem_limit: 320m
+    memswap_limit: 512m
+  api:
+    mem_limit: 448m
+    memswap_limit: 768m
+    cpus: 1.5
+  worker:
+    mem_limit: 448m
+    memswap_limit: 768m
+  browser-rpc:
+    mem_limit: 1200m
+    memswap_limit: 2400m
+    cpus: 1.5
+  downloader:
+    mem_limit: 192m
+    memswap_limit: 384m
+    cpus: 1.0

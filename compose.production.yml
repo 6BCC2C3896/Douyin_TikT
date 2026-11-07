@@ -1,0 +1,35 @@
+# Production Compose override for DTK (Douyin_TikTok_Download_API) v5.1.10
+#
+# Layered cleanly on top of upstream docker/compose.yml without modifying it:
+#   docker compose -p dtk -f docker/compose.yml -f compose.production.yml config
+#
+# Architectural invariants:
+# 1. api host ports are completely removed (!reset []) to enforce Traefik ingress only.
+# 2. api joins the external Traefik proxy network.
+# 3. postgres, redis, browser-rpc, and downloader NEVER join proxy and publish no host ports.
+# 4. Traefik routes websecure traffic to internal container port 8000 over proxy network.
+# 5. Native authentication is preserved; external Authentik / CORS middlewares are omitted.
+
+services:
+  api:
+    ports: !reset []
+
+    networks:
+      - proxy
+
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "${DTK_PROXY_NETWORK:-proxy}"
+
+      traefik.http.routers.dtk.rule: "Host(`${DTK_DOMAIN}`)"
+      traefik.http.routers.dtk.entrypoints: "websecure"
+      traefik.http.routers.dtk.tls: "true"
+      traefik.http.routers.dtk.tls.certresolver: "${TRAEFIK_CERTRESOLVER:-myresolver}"
+      traefik.http.routers.dtk.service: "dtk"
+
+      traefik.http.services.dtk.loadbalancer.server.port: "8000"
+
+networks:
+  proxy:
+    external: true
+    name: "${DTK_PROXY_NETWORK:-proxy}"

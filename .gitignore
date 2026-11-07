@@ -25,6 +25,8 @@ htmlcov/
 .env
 .env.*
 !.env.example
+!.env.deploy.example
+deploy/local-keys.env
 *.local.yaml
 *.local.yml
 
@@ -40,6 +42,8 @@ htmlcov/
 /docker/models/
 
 # Runtime output
+output/
+backups/
 logs/
 *.log
 downloads/
